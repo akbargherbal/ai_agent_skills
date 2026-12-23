@@ -8,4 +8,8 @@ dist/
 *.egg-info/
 .venv/
 
+# Windows Zone.Identifier metadata
+*:Zone.Identifier
+*.Zone.Identifier
+
 
