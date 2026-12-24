@@ -13,3 +13,6 @@ dist/
 *.Zone.Identifier
 
 
+
+# Local working files
+local_workspace/
