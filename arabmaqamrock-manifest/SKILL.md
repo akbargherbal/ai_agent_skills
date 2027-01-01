@@ -1,11 +1,25 @@
 ---
 name: arabmaqamrock-manifest
-description: Build an arabmaqamrock batch manifest for generate.py from songs supplied in almost any form — CSV/TSV, Excel (.xlsx), JSON/JSONL, a pandas DataFrame export, Markdown, or plain text — using the repo's base prompt plus maqam and mood, with lyrics copied verbatim and obvious typos or encoding glitches flagged. Use whenever the user wants an arabmaqamrock or YuE2 manifest/batch from songs, poems, lyrics, a spreadsheet, DataFrame, JSON, or text, not only from a Suno manifest.
+description: Build an arabmaqamrock or YuE2 batch manifest from songs, poems or lyrics (CSV, Excel, JSON, Markdown, text). Use when asked for a manifest or batch, even if not from Suno.
 ---
 
 # Arabmaqamrock manifest from any input
 
 **Where commands run:** `<skill>` below means this skill's base directory — the directory containing this `SKILL.md` (OpenCode reports it when loading the skill; for a project install it is `.opencode/skills/arabmaqamrock-manifest/`, and for a global install `~/.config/opencode/skills/arabmaqamrock-manifest/`). Use that base directory for bundled scripts and reference files; save working files in the current project directory.
+
+## Environment
+
+- `<skill>` is this skill's folder: the base directory OpenCode reports when the skill loads. It is read-only; use it for bundled scripts and references.
+- Work in the current project working directory. Use the user's actual paths for supplied files.
+- The script uses the standard library only (legacy `.xls` also needs pandas + xlrd).
+- Deliver by writing or copying the manifest to `outputs/` and report its path to the user.
+- Do the steps in order.
+
+## Start
+
+If no lyrics were supplied, ask for them once. Otherwise proceed and list any assumptions in the report.
+
+Prefer an uploaded file. If lyrics were only pasted in chat, save them once to a file with a quoted heredoc (`<<'EOF'`), exactly as pasted, and say in the report that this copy was not byte-checked against the original.
 
 ## Convert
 
@@ -37,7 +51,7 @@ it makes the current `docs/base-prompt.md` win over the bundled copy.
 | `--poet antara` | workspace/collection/file name without date | default name slug; per-record `poet`/`artist` overrides |
 | `--repeat N` | 1 | takes per song |
 | `--cot off\|melody\|full` | melody | as in `manifests/v0322_01.json` |
-| `--score run1=scores/x.abc:8` | no score | only when the user gives a name and path; `:8,9` limits it to those track numbers, without it every song gets it |
+| `--score run1=scores/x.abc:8` | no score | when scores are supplied, follow **Scores** below; `:8,9` limits it to those track numbers, without it every song gets it |
 
 ### Input options
 
@@ -53,6 +67,26 @@ Accepted shapes, field aliases, and plain-text syntax are in
 `<skill>/references/input-formats.md`. Read it when an input does not parse or
 uses unfamiliar fields.
 
+## Scores
+
+When the user supplies score files (`.abc`), link each one to its song. A path
+or naming scheme the user asks for wins. Otherwise, apply this without asking:
+
+- Path: `scores/lahn/<version>/<name>.abc`, e.g. `scores/lahn/v0170_01/kurd_antara_01.abc`.
+- `<version>` is the batch version the user gives (`v0170_01`). If only `v0170`
+  is known (e.g. from the upload name), use `v0170_01`; if there is none, ask.
+  The manifest is `<version>.json` and `--prefix` is the part before `_` (`v0170`).
+- `<name>` is `<maqam>_<poet>_<NN>`, lowercase ASCII; `NN` is the track number,
+  so the song name is `<prefix>_<name>`. Never keep generic names like `score.abc`.
+- Each score is its own song. Give records that share lyrics distinct titles (the
+  source folder name works), or the script merges them into one.
+- Pass one `--score <name>=scores/lahn/<version>/<name>.abc:<track>` per score.
+  Copy the files with code; do not edit their contents.
+- Deliver a zip containing `manifests/<version>.json` and `scores/lahn/<version>/`,
+  plus the manifest on its own. Report the source folder → new name mapping.
+
+For the dry run, copy the `scores/` folder into the cloned repo too.
+
 ## Rules the script applies
 
 - Duplicate records with the same title, lyrics, style, maqam, mood and poet
@@ -66,11 +100,16 @@ uses unfamiliar fields.
 
 ## Validate
 
-From the repo, with OUT.json inside `manifests/` (so `base_dir: ".."` resolves):
+The dry run needs the repo. If GitHub is reachable:
 
 ```bash
-python3 generate.py manifests/OUT.json --dry-run
+# Run from the project working directory that contains outputs/
+git clone --depth 1 https://github.com/akbargherbal/arabmaqamrock.git
+cp outputs/OUT.json arabmaqamrock/manifests/
+cd arabmaqamrock && python3 generate.py manifests/OUT.json --dry-run
 ```
+
+If the clone or dry run cannot run, still deliver the manifest and report that it was not validated.
 
 ## Typos and encoding glitches only
 
